@@ -16,9 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -39,10 +43,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.domain.ItalianDateFormatting
+import com.example.domain.Ricorrenza
 import com.example.domain.Scadenza
 import com.example.domain.ScadenzaWithStatus
 import com.example.ui.theme.OutfitFontFamily
@@ -52,6 +58,7 @@ import com.example.ui.theme.OutfitFontFamily
 fun ScadenzaItemCard(
     item: ScadenzaWithStatus,
     onEdit: (Scadenza) -> Unit,
+    onMarkRenewed: (Scadenza) -> Unit,
     onDeleteRequest: (Scadenza) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -63,13 +70,31 @@ fun ScadenzaItemCard(
     val numericDate = ItalianDateFormatting.formatNumericDate(scadenza.data)
     val spokenDate = ItalianDateFormatting.formatSpokenDate(scadenza.data)
     val spokenStatus = statusSpokenText(status.labelKind)
-    val itemTalkBackDescription = stringResource(
+    val spokenRecurrence = scadenza.ricorrenza.talkBackRes?.let { stringResource(it) }
+    val spokenNotes = if (scadenza.note.isNotBlank()) stringResource(R.string.talkback_with_notes) else null
+    val spokenInCalendar = if (scadenza.isLinkedToCalendar) stringResource(R.string.talkback_in_calendar) else null
+
+    val baseTalkBack = stringResource(
         R.string.talkback_item_description,
         scadenza.nome,
         categoryLabel,
         spokenDate,
         spokenStatus,
     )
+    val itemTalkBackDescription = listOfNotNull(
+        baseTalkBack,
+        spokenRecurrence,
+        spokenInCalendar,
+        spokenNotes,
+    ).joinToString(separator = ", ")
+
+    val firstNoteLine = remember(scadenza.note) {
+        scadenza.note
+            .lineSequence()
+            .firstOrNull { it.isNotBlank() }
+            ?.trim()
+            ?: ""
+    }
 
     Surface(
         modifier = modifier
@@ -168,6 +193,64 @@ fun ScadenzaItemCard(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (scadenza.ricorrenza != Ricorrenza.MAI) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Repeat,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = stringResource(scadenza.ricorrenza.labelRes),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        if (scadenza.isLinkedToCalendar) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.testTag("in_calendar_badge_${scadenza.id}"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.EventAvailable,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = stringResource(R.string.card_in_calendar_badge),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+
+                    if (firstNoteLine.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.Notes,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = firstNoteLine,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(2.dp))
@@ -193,6 +276,22 @@ fun ScadenzaItemCard(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {
+                    if (scadenza.ricorrenza != Ricorrenza.MAI) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_mark_renewed)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Autorenew,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onMarkRenewed(scadenza)
+                            },
+                            modifier = Modifier.testTag("menu_renew_${scadenza.id}"),
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_edit)) },
                         leadingIcon = {

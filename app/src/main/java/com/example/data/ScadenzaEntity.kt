@@ -3,6 +3,8 @@ package com.example.data
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.example.domain.PromemoriaConfig
+import com.example.domain.Ricorrenza
 import com.example.domain.Scadenza
 import com.example.domain.ScadenzaCategory
 import java.time.LocalDate
@@ -15,6 +17,16 @@ data class ScadenzaEntity(
     val categoria: String,
     @ColumnInfo(name = "data_iso")
     val dataIso: String,
+    @ColumnInfo(name = "note", defaultValue = "")
+    val note: String = "",
+    @ColumnInfo(name = "ricorrenza", defaultValue = "MAI")
+    val ricorrenza: String = Ricorrenza.DEFAULT.serializedName,
+    @ColumnInfo(name = "promemoria", defaultValue = "7")
+    val promemoria: String = PromemoriaConfig.encodeToColumn(PromemoriaConfig.DEFAULT_DAYS),
+    @ColumnInfo(name = "calendar_event_id")
+    val calendarEventId: Long? = null,
+    @ColumnInfo(name = "calendar_id")
+    val calendarId: Long? = null,
 ) {
     fun toDomain(): Scadenza =
         Scadenza(
@@ -22,6 +34,11 @@ data class ScadenzaEntity(
             nome = nome,
             categoria = ScadenzaCategory.fromSerializedName(categoria) ?: ScadenzaCategory.DEFAULT,
             data = LocalDate.parse(dataIso),
+            note = note,
+            ricorrenza = Ricorrenza.fromSerializedName(ricorrenza) ?: Ricorrenza.DEFAULT,
+            promemoria = PromemoriaConfig.decodeFromColumn(promemoria),
+            calendarEventId = calendarEventId,
+            calendarId = calendarId,
         )
 
     companion object {
@@ -31,6 +48,11 @@ data class ScadenzaEntity(
                 nome = scadenza.nome,
                 categoria = scadenza.categoria.serializedName,
                 dataIso = scadenza.data.toString(),
+                note = scadenza.note,
+                ricorrenza = scadenza.ricorrenza.serializedName,
+                promemoria = PromemoriaConfig.encodeToColumn(scadenza.promemoria),
+                calendarEventId = scadenza.calendarEventId,
+                calendarId = scadenza.calendarId,
             )
     }
 }

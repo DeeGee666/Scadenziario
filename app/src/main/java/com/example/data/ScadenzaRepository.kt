@@ -31,6 +31,13 @@ class ScadenzaRepository(
         dao.deleteById(id)
     }
 
+    suspend fun clearCalendarLink(id: Long) {
+        val current = dao.getAllOnce().firstOrNull { it.id == id } ?: return
+        if (current.calendarEventId != null || current.calendarId != null) {
+            dao.update(current.copy(calendarEventId = null, calendarId = null))
+        }
+    }
+
     suspend fun importMissing(candidates: List<Scadenza>): ImportResult {
         val current = dao.getAllOnce().map { it.toDomain() }.toMutableList()
         val toInsert = mutableListOf<ScadenzaEntity>()
@@ -39,7 +46,10 @@ class ScadenzaRepository(
         for (candidate in candidates) {
             val clean = candidate.copy(
                 id = 0L,
-                nome = candidate.nome.trim(),
+                nome = DeadlineFilterAndSort.sanitizeName(candidate.nome),
+                note = DeadlineFilterAndSort.sanitizeNote(candidate.note),
+                calendarEventId = null,
+                calendarId = null,
             )
             if (DeadlineFilterAndSort.isDuplicate(clean.nome, clean.data, current)) {
                 skipped++

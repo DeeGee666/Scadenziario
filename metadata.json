@@ -1,6 +1,6 @@
 {
-  "name": "Scadenze di casa",
-  "description": "App locale per tenere sotto controllo documenti, revisioni, garanzie e abbonamenti di famiglia.",
+  "name": "Scadenziario",
+  "description": "App locale per tenere sotto controllo scadenze di documenti, veicoli, casa, salute, abbonamenti e altro.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Scadenze di casa</string>
+    <string name="app_name">Scadenziario</string>
 
     <!-- Intestazione e menu principale -->
     <string name="today_header">Oggi è %1$s</string>
@@ -73,8 +73,10 @@
 
     <!-- Errori di validazione modulo -->
     <string name="error_name_required">Inserisci il nome della scadenza.</string>
+    <string name="error_name_too_long">Il nome non può superare 80 caratteri.</string>
     <string name="error_date_required">Seleziona la data di scadenza.</string>
     <string name="error_duplicate_entry">Esiste già una scadenza con lo stesso nome e la stessa data.</string>
+    <string name="loading_description">Caricamento scadenze in corso</string>
 
     <!-- Conferma uscita con modifiche non salvate -->
     <string name="unsaved_changes_title">Modifiche non salvate</string>
@@ -98,6 +100,91 @@
     <string name="import_result_summary">Importate %1$d voci, %2$d già presenti</string>
     <string name="import_error_title">File non valido</string>
     <string name="import_error_unreadable">Impossibile leggere il file selezionato.</string>
-    <string name="import_error_invalid_format">Il file non è un backup valido di Scadenze di casa. Nessuna modifica è stata applicata.</string>
+    <string name="import_error_invalid_format">Il file non è un backup valido di Scadenziario. Nessuna modifica è stata applicata.</string>
     <string name="dialog_ok">OK</string>
+
+    <!-- Note -->
+    <string name="form_notes_label">Note</string>
+    <string name="form_notes_placeholder">Aggiungi dettagli facoltativi…</string>
+    <string name="form_notes_counter">%1$d/%2$d</string>
+    <string name="error_notes_too_long">Le note non possono superare 500 caratteri.</string>
+    <string name="talkback_with_notes">con note</string>
+
+    <!-- Ricorrenza e rinnovo -->
+    <string name="form_recurrence_label">Si ripete</string>
+    <string name="recurrence_never">Mai</string>
+    <string name="recurrence_monthly">Ogni mese</string>
+    <string name="recurrence_yearly">Ogni anno</string>
+    <string name="recurrence_biennial">Ogni 2 anni</string>
+    <string name="talkback_recurrence_monthly">si ripete ogni mese</string>
+    <string name="talkback_recurrence_yearly">si ripete ogni anno</string>
+    <string name="talkback_recurrence_biennial">si ripete ogni 2 anni</string>
+    <string name="action_mark_renewed">Segna come rinnovata</string>
+    <string name="snackbar_renewed">Rinnovata: nuova scadenza %1$s</string>
+    <string name="snackbar_undo">Annulla</string>
+    <string name="renew_duplicate_title">Rinnovo non riuscito</string>
+    <string name="renew_duplicate_message">Esiste già una scadenza con lo stesso nome per il %1$s.</string>
+
+    <!-- Promemoria e notifiche -->
+    <string name="form_reminders_label">Avvisami</string>
+    <string name="reminder_30_days">30 giorni prima</string>
+    <string name="reminder_7_days">7 giorni prima</string>
+    <string name="reminder_1_day">1 giorno prima</string>
+    <string name="reminder_same_day">Il giorno stesso</string>
+    <string name="notification_channel_name">Promemoria scadenze</string>
+    <string name="notification_channel_description">Avvisi giornalieri per le scadenze in arrivo</string>
+    <string name="notification_text_today">Scade oggi</string>
+    <string name="notification_text_tomorrow">Scade domani (%1$s)</string>
+    <string name="notification_text_in_days">Scade tra %1$d giorni (%2$s)</string>
+    <string name="notification_summary_title">%1$d scadenze in arrivo</string>
+    <string name="notification_banner_disabled">Le notifiche sono disattivate. Le scadenze restano visibili qui.</string>
+    <string name="notification_banner_enable">Attiva</string>
+    <string name="notification_banner_dismiss">Chiudi avviso notifiche</string>
+
+    <!-- Calendario del telefono -->
+    <string name="menu_default_calendar">Calendario predefinito</string>
+    <string name="form_calendar_toggle_label">Aggiungi al mio calendario</string>
+    <string name="form_calendar_target_label">Calendario: %1$s</string>
+    <string name="form_calendar_change_button">Cambia</string>
+    <string name="form_calendar_not_selected">Nessun calendario selezionato</string>
+    <string name="card_in_calendar_badge">Nel calendario</string>
+    <string name="talkback_in_calendar">nel calendario</string>
+
+    <string name="calendar_event_title">Scadenza: %1$s</string>
+    <string name="calendar_event_description_category">Categoria: %1$s</string>
+    <string name="calendar_event_description_footer">Creato da Scadenziario</string>
+
+    <string name="calendar_picker_title">Scegli un calendario</string>
+    <string name="calendar_picker_google_tag">Google</string>
+    <string name="calendar_picker_cancel">Annulla</string>
+
+    <string name="calendar_none_available_title">Nessun calendario disponibile</string>
+    <string name="calendar_none_available_message">Sul telefono non ci sono calendari scrivibili. Per aggiungere le scadenze al calendario serve un account con calendario configurato sul telefono.</string>
+
+    <string name="calendar_missing_saved_title">Calendario non più disponibile</string>
+    <string name="calendar_missing_saved_message">Il calendario salvato in precedenza non esiste più sul telefono. Scegline un altro per continuare.</string>
+
+    <string name="calendar_sync_notice_title">Sincronizzazione con il calendario</string>
+    <string name="calendar_sync_notice_message">Le scadenze aggiunte al calendario verranno sincronizzate dal tuo account Google. Le altre restano solo sul telefono.</string>
+    <string name="calendar_sync_notice_continue">Continua</string>
+    <string name="calendar_sync_notice_cancel">Annulla</string>
+
+    <string name="calendar_unlink_confirm_title">Eliminare anche l\'evento dal calendario?</string>
+    <string name="calendar_unlink_confirm_message">La scadenza verrà salvata solo in Scadenziario.</string>
+    <string name="calendar_unlink_confirm_delete">Elimina</string>
+    <string name="calendar_unlink_confirm_keep">Lascialo</string>
+
+    <string name="delete_confirm_also_calendar">Elimina anche l\'evento dal calendario</string>
+
+    <string name="calendar_permission_denied_title">Permesso calendario negato</string>
+    <string name="calendar_permission_denied_saved_message">La scadenza è stata comunque salvata in Scadenziario. Puoi aggiungerla manualmente nel calendario oppure concedere il permesso dalle Impostazioni.</string>
+    <string name="calendar_permission_denied_form_message">Per collegare la scadenza al calendario serve il permesso. Puoi aggiungerla manualmente nel calendario oppure concedere il permesso dalle Impostazioni.</string>
+    <string name="calendar_permission_denied_settings_only_message">Per scegliere o aggiornare il calendario predefinito, concedi i permessi del calendario nelle Impostazioni di Scadenziario.</string>
+    <string name="calendar_action_open_calendar">Apri nel Calendario</string>
+    <string name="calendar_action_settings">Impostazioni</string>
+    <string name="calendar_no_app_error">Nessuna app Calendario trovata sul telefono.</string>
+
+    <string name="calendar_operation_failed_title">Operazione sul calendario non riuscita</string>
+    <string name="calendar_operation_failed_message">La scadenza è stata salvata in Scadenziario, ma non è stato possibile salvarla nel calendario.</string>
+    <string name="calendar_delete_failed_message">La scadenza è stata eliminata da Scadenziario, ma non è stato possibile rimuovere l\'evento dal calendario.</string>
 </resources>

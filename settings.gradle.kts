@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Scadenze di casa"
+rootProject.name = "Scadenziario"
 
 include(":app")

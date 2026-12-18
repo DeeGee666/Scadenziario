@@ -1,37 +1,45 @@
 package com.example
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.DeviceCalendarRepository
+import com.example.domain.ItalianDateFormatting
 import com.example.ui.AppDialogState
 import com.example.ui.ScadenzeViewModel
 import com.example.ui.UiEvent
+import com.example.ui.components.AppDialogs
 import com.example.ui.screens.MainScreen
 import com.example.ui.screens.ScadenzaFormScreen
 import com.example.ui.theme.ScadenzeDiCasaTheme
@@ -56,23 +64,80 @@ fun ScadenzeDiCasaApp(
     val formState by viewModel.formState.collectAsStateWithLifecycle()
     val dialogState by viewModel.dialogState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
     val context = LocalContext.current
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        viewModel.onNotificationPermissionResult(granted)
+    }
+
+    val calendarPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { permissions ->
+        val granted = permissions[Manifest.permission.READ_CALENDAR] == true &&
+            permissions[Manifest.permission.WRITE_CALENDAR] == true
+        viewModel.onCalendarPermissionsResult(granted)
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshToday()
+        viewModel.refreshNotificationPermission()
     }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            val message = when (event) {
-                UiEvent.ShowSavedSnackbar -> context.getString(R.string.snackbar_saved)
-                UiEvent.ShowDeletedSnackbar -> context.getString(R.string.snackbar_deleted)
-                is UiEvent.ShowExportSuccess -> context.getString(R.string.export_success, event.count)
+            when (event) {
+                UiEvent.ShowSavedSnackbar -> {
+                    snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.snackbar_saved),
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+                UiEvent.ShowDeletedSnackbar -> {
+                    snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.snackbar_deleted),
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+                is UiEvent.ShowExportSuccess -> {
+                    snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.export_success, event.count),
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+                is UiEvent.ShowRenewedSnackbar -> {
+                    val formattedNewDate = ItalianDateFormatting.formatNumericDate(event.newDate)
+                    val result = snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.snackbar_renewed, formattedNewDate),
+                        actionLabel = context.getString(R.string.snackbar_undo),
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.undoRenewal(event.previous)
+                    }
+                }
+                UiEvent.RequestNotificationPermission -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+                UiEvent.RequestCalendarPermissions -> {
+                    calendarPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.READ_CALENDAR,
+                            Manifest.permission.WRITE_CALENDAR,
+                        ),
+                    )
+                }
+                UiEvent.ShowNoCalendarAppError -> {
+                    snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.calendar_no_app_error),
+                        duration = SnackbarDuration.Short,
+                    )
+                }
             }
-            snackbarHostState.showSnackbar(
-                message = message,
-                duration = SnackbarDuration.Short,
-            )
         }
     }
 
@@ -93,17 +158,49 @@ fun ScadenzeDiCasaApp(
     }
 
     AnimatedContent(
-        targetState = formState != null,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        targetState = formState,
+        contentKey = { it != null },
+        transitionSpec = {
+            val animatorScale = try {
+                Settings.Global.getFloat(
+                    context.contentResolver,
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f,
+                )
+            } catch (_: Exception) {
+                1f
+            }
+            if (animatorScale == 0f) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                val animSpec = tween<androidx.compose.ui.unit.IntOffset>(
+                    durationMillis = 200,
+                    easing = FastOutSlowInEasing,
+                )
+                if (targetState != null) {
+                    (slideInHorizontally(animationSpec = animSpec) { fullWidth -> fullWidth }
+                        togetherWith slideOutHorizontally(animationSpec = animSpec) { 0 })
+                        .apply { targetContentZIndex = 1f }
+                } else {
+                    (slideInHorizontally(animationSpec = animSpec) { 0 }
+                        togetherWith slideOutHorizontally(animationSpec = animSpec) { fullWidth -> fullWidth })
+                        .apply { targetContentZIndex = -1f }
+                }
+            }
+        },
         label = "screen_transition",
-    ) { isFormOpen ->
-        val currentForm = formState
-        if (isFormOpen && currentForm != null) {
+    ) { currentForm ->
+        if (currentForm != null) {
             ScadenzaFormScreen(
                 formState = currentForm,
                 onNameChange = viewModel::onFormNameChange,
                 onCategoryChange = viewModel::onFormCategoryChange,
                 onDateChange = viewModel::onFormDateChange,
+                onNoteChange = viewModel::onFormNoteChange,
+                onRicorrenzaChange = viewModel::onFormRicorrenzaChange,
+                onReminderToggle = viewModel::onFormReminderToggle,
+                onCalendarToggle = viewModel::onFormCalendarToggle,
+                onChangeCalendarClick = viewModel::onChangeCalendarInFormClick,
                 onSaveClick = viewModel::saveForm,
                 onAttemptExit = viewModel::onFormAttemptExit,
             )
@@ -115,6 +212,7 @@ fun ScadenzeDiCasaApp(
                 onCategoryFilterChange = viewModel::onCategoryFilterChange,
                 onAddClick = viewModel::openAddForm,
                 onEditClick = viewModel::openEditForm,
+                onMarkRenewed = viewModel::markAsRenewed,
                 onDeleteRequest = viewModel::requestDelete,
                 onExportClick = {
                     exportLauncher.launch(viewModel.suggestedExportFilename())
@@ -124,6 +222,10 @@ fun ScadenzeDiCasaApp(
                         arrayOf("application/json", "text/plain", "application/octet-stream"),
                     )
                 },
+                onDefaultCalendarClick = viewModel::onOpenDefaultCalendarMenu,
+                onOpenNotificationSettings = { openAppNotificationSettings(context) },
+                onDismissNotificationBanner = viewModel::dismissNotificationBanner,
+                listState = listState,
             )
         }
     }
@@ -131,145 +233,72 @@ fun ScadenzeDiCasaApp(
     AppDialogs(
         dialogState = dialogState,
         onDismiss = viewModel::dismissDialog,
+        onToggleDeleteCalendarCheckbox = viewModel::onToggleDeleteCalendarCheckbox,
         onConfirmDelete = viewModel::confirmDelete,
         onConfirmDiscardChanges = viewModel::confirmDiscardFormChanges,
+        onCalendarSelected = viewModel::onCalendarSelected,
+        onDismissCalendarPicker = viewModel::onDismissCalendarPicker,
+        onConfirmCalendarSyncNotice = viewModel::onConfirmCalendarSyncNotice,
+        onCancelCalendarSyncNotice = viewModel::onCancelCalendarSyncNotice,
+        onConfirmUnlinkCalendar = viewModel::onConfirmUnlinkCalendar,
+        onOpenInCalendar = { denied ->
+            viewModel.dismissDialog()
+            openExternalCalendarInsert(
+                context = context,
+                denied = denied,
+                onMissingApp = viewModel::notifyNoCalendarAppFound,
+            )
+        },
+        onOpenAppSettings = { openAppDetailsSettings(context) },
     )
 }
 
-@Composable
-private fun AppDialogs(
-    dialogState: AppDialogState?,
-    onDismiss: () -> Unit,
-    onConfirmDelete: (com.example.domain.Scadenza) -> Unit,
-    onConfirmDiscardChanges: () -> Unit,
+private fun openExternalCalendarInsert(
+    context: Context,
+    denied: AppDialogState.CalendarPermissionDenied,
+    onMissingApp: () -> Unit,
 ) {
-    when (dialogState) {
-        null -> Unit
+    val categoryLabel = context.getString(denied.category.labelRes)
+    val intent = DeviceCalendarRepository.buildActionInsertIntent(
+        rawName = denied.rawName,
+        date = denied.date,
+        categoryLabel = categoryLabel,
+        rawNote = denied.rawNote,
+        ricorrenza = denied.ricorrenza,
+    )
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        onMissingApp()
+    }
+}
 
-        is AppDialogState.ConfirmDelete -> {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = {
-                    Text(
-                        text = stringResource(
-                            R.string.delete_confirm_title,
-                            dialogState.scadenza.nome,
-                        ),
-                    )
-                },
-                text = {
-                    Text(text = stringResource(R.string.delete_confirm_message))
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = { onConfirmDelete(dialogState.scadenza) },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
-                        ),
-                        modifier = Modifier.testTag("confirm_delete_button"),
-                    ) {
-                        Text(stringResource(R.string.delete_confirm_action))
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.testTag("cancel_delete_button"),
-                    ) {
-                        Text(stringResource(R.string.delete_confirm_cancel))
-                    }
-                },
-            )
-        }
+private fun openAppDetailsSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.fromParts("package", context.packageName, null)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        // Ignore if settings cannot be opened on restricted device.
+    }
+}
 
-        AppDialogState.ConfirmDiscardChanges -> {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.unsaved_changes_title)) },
-                text = { Text(stringResource(R.string.unsaved_changes_message)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = onConfirmDiscardChanges,
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
-                        ),
-                        modifier = Modifier.testTag("confirm_discard_button"),
-                    ) {
-                        Text(stringResource(R.string.unsaved_changes_discard))
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.testTag("cancel_discard_button"),
-                    ) {
-                        Text(stringResource(R.string.unsaved_changes_stay))
-                    }
-                },
-            )
+private fun openAppNotificationSettings(context: Context) {
+    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         }
-
-        is AppDialogState.ImportSummary -> {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.import_result_title)) },
-                text = {
-                    Text(
-                        stringResource(
-                            R.string.import_result_summary,
-                            dialogState.importedCount,
-                            dialogState.alreadyPresentCount,
-                        ),
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.testTag("import_summary_ok_button"),
-                    ) {
-                        Text(stringResource(R.string.dialog_ok))
-                    }
-                },
-            )
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
         }
-
-        AppDialogState.ImportInvalidFormat -> {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.import_error_title)) },
-                text = { Text(stringResource(R.string.import_error_invalid_format)) },
-                confirmButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.dialog_ok))
-                    }
-                },
-            )
-        }
-
-        AppDialogState.ImportUnreadable -> {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.import_error_title)) },
-                text = { Text(stringResource(R.string.import_error_unreadable)) },
-                confirmButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.dialog_ok))
-                    }
-                },
-            )
-        }
-
-        AppDialogState.ExportError -> {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.export_error_title)) },
-                text = { Text(stringResource(R.string.export_error_message)) },
-                confirmButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.dialog_ok))
-                    }
-                },
-            )
-        }
+    }
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        openAppDetailsSettings(context)
     }
 }

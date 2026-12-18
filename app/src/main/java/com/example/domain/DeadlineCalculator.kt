@@ -69,4 +69,25 @@ object DeadlineCalculator {
             StatusLabelKind.DueTomorrow -> "Scade domani"
             is StatusLabelKind.DueInDays -> "Tra ${kind.days} giorni"
         }
+
+    fun nextDueDateAfterRenewal(
+        currentDueDate: LocalDate,
+        ricorrenza: Ricorrenza,
+        today: LocalDate,
+    ): LocalDate? {
+        if (ricorrenza == Ricorrenza.MAI) return null
+        var next = advanceOnePeriod(currentDueDate, ricorrenza)
+        while (next.isBefore(today)) {
+            next = advanceOnePeriod(next, ricorrenza)
+        }
+        return next
+    }
+
+    private fun advanceOnePeriod(date: LocalDate, ricorrenza: Ricorrenza): LocalDate =
+        when (ricorrenza) {
+            Ricorrenza.MAI -> date
+            Ricorrenza.MENSILE -> date.plusMonths(1)
+            Ricorrenza.ANNUALE -> date.plusYears(1)
+            Ricorrenza.BIENNALE -> date.plusYears(2)
+        }
 }

@@ -1,0 +1,70 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "ea1f098b3d1cb109eaf98912291c74f5",
+    "entities": [
+      {
+        "tableName": "scadenze",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nome` TEXT NOT NULL, `categoria` TEXT NOT NULL, `data_iso` TEXT NOT NULL, `note` TEXT NOT NULL DEFAULT '', `ricorrenza` TEXT NOT NULL DEFAULT 'MAI', `promemoria` TEXT NOT NULL DEFAULT '7')",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoria",
+            "columnName": "categoria",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dataIso",
+            "columnName": "data_iso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "ricorrenza",
+            "columnName": "ricorrenza",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'MAI'"
+          },
+          {
+            "fieldPath": "promemoria",
+            "columnName": "promemoria",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'7'"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ea1f098b3d1cb109eaf98912291c74f5')"
+    ]
+  }
+}

@@ -11,7 +11,15 @@ data class Scadenza(
     val nome: String,
     val categoria: ScadenzaCategory = ScadenzaCategory.DEFAULT,
     val data: LocalDate,
-)
+    val note: String = "",
+    val ricorrenza: Ricorrenza = Ricorrenza.DEFAULT,
+    val promemoria: Set<Int> = PromemoriaConfig.DEFAULT_DAYS,
+    val calendarEventId: Long? = null,
+    val calendarId: Long? = null,
+) {
+    val isLinkedToCalendar: Boolean
+        get() = calendarEventId != null
+}
 
 data class ScadenzaWithStatus(
     val scadenza: Scadenza,
@@ -38,8 +46,23 @@ data class MainListBreakdown(
 
 object DeadlineFilterAndSort {
     const val MAX_NAME_LENGTH = 80
+    const val MAX_NOTE_LENGTH = 500
     private val COMBINING_DIACRITICAL_MARKS = Regex("\\p{InCombiningDiacriticalMarks}+")
+    private val MULTI_SPACE_REGEX = Regex(" {2,}")
     private val ITALIAN_LOCALE: Locale = Locale.forLanguageTag("it-IT")
+
+    fun sanitizeName(raw: String): String =
+        raw
+            .replace('\r', ' ')
+            .replace('\n', ' ')
+            .replace('\t', ' ')
+            .replace(MULTI_SPACE_REGEX, " ")
+            .trim()
+
+    fun sanitizeNote(raw: String): String = raw.trim()
+
+    fun codePointLength(text: String): Int =
+        text.codePointCount(0, text.length)
 
     fun normalizeForSearch(input: String): String {
         val decomposed = Normalizer.normalize(input.trim(), Normalizer.Form.NFD)
@@ -47,7 +70,7 @@ object DeadlineFilterAndSort {
     }
 
     fun normalizeKeyForDuplicate(name: String): String =
-        name.trim().lowercase(ITALIAN_LOCALE)
+        sanitizeName(name).lowercase(ITALIAN_LOCALE)
 
     fun isDuplicate(
         nome: String,
@@ -87,7 +110,8 @@ object DeadlineFilterAndSort {
         val filtered = allEvaluated.filter { entry ->
             val matchesCategory = categoryFilter == null || entry.scadenza.categoria == categoryFilter
             val matchesQuery = normalizedQuery.isEmpty() ||
-                normalizeForSearch(entry.scadenza.nome).contains(normalizedQuery)
+                normalizeForSearch(entry.scadenza.nome).contains(normalizedQuery) ||
+                normalizeForSearch(entry.scadenza.note).contains(normalizedQuery)
             matchesCategory && matchesQuery
         }
 

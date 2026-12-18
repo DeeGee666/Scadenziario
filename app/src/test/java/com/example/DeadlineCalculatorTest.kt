@@ -3,6 +3,7 @@ package com.example
 import com.example.domain.DeadlineCalculator
 import com.example.domain.DeadlineFilterAndSort
 import com.example.domain.ItalianDateFormatting
+import com.example.domain.Ricorrenza
 import com.example.domain.Scadenza
 import com.example.domain.ScadenzaCategory
 import com.example.domain.ScadenzaGroup
@@ -219,5 +220,130 @@ class DeadlineCalculatorTest {
         assertEquals("18", ItalianDateFormatting.formatDayNumber(date))
         assertEquals("DIC", ItalianDateFormatting.formatMonthShortUpper(date))
         assertEquals("venerdì 18 dicembre 2026", ItalianDateFormatting.formatTodayPart(date))
+    }
+
+    @Test
+    fun `sanitizeName replaces newlines and tabs collapses spaces and trims edges`() {
+        val raw = "  \t Passaporto\n\tdi   Marco \r\n scadenza   casa \t "
+        assertEquals("Passaporto di Marco scadenza casa", DeadlineFilterAndSort.sanitizeName(raw))
+    }
+
+    @Test
+    fun `name length limit counts real code points on sanitized name with emoji`() {
+        val seventyNineCharsPlusEmojiWithSpaces = "   " + "a".repeat(79) + "🏠   "
+        val cleanedValid = DeadlineFilterAndSort.sanitizeName(seventyNineCharsPlusEmojiWithSpaces)
+        assertEquals(80, DeadlineFilterAndSort.codePointLength(cleanedValid))
+        assertTrue(DeadlineFilterAndSort.codePointLength(cleanedValid) <= DeadlineFilterAndSort.MAX_NAME_LENGTH)
+
+        val eightyCharsPlusEmoji = "a".repeat(80) + "🏠"
+        val cleanedTooLong = DeadlineFilterAndSort.sanitizeName(eightyCharsPlusEmoji)
+        assertEquals(81, DeadlineFilterAndSort.codePointLength(cleanedTooLong))
+        assertTrue(DeadlineFilterAndSort.codePointLength(cleanedTooLong) > DeadlineFilterAndSort.MAX_NAME_LENGTH)
+    }
+
+    @Test
+    fun `renewal advances monthly from Jan 31 yearly from Feb 29 and biennial`() {
+        // Monthly from Jan 31 -> Feb 28 (non-leap) and Feb 29 (leap)
+        assertEquals(
+            LocalDate.of(2026, 2, 28),
+            DeadlineCalculator.nextDueDateAfterRenewal(
+                currentDueDate = LocalDate.of(2026, 1, 31),
+                ricorrenza = Ricorrenza.MENSILE,
+                today = LocalDate.of(2026, 1, 31),
+            ),
+        )
+        assertEquals(
+            LocalDate.of(2024, 2, 29),
+            DeadlineCalculator.nextDueDateAfterRenewal(
+                currentDueDate = LocalDate.of(2024, 1, 31),
+                ricorrenza = Ricorrenza.MENSILE,
+                today = LocalDate.of(2024, 1, 31),
+            ),
+        )
+
+        // Yearly from Feb 29 -> Feb 28 next year
+        assertEquals(
+            LocalDate.of(2025, 2, 28),
+            DeadlineCalculator.nextDueDateAfterRenewal(
+                currentDueDate = LocalDate.of(2024, 2, 29),
+                ricorrenza = Ricorrenza.ANNUALE,
+                today = LocalDate.of(2024, 2, 29),
+            ),
+        )
+
+        // Biennial
+        assertEquals(
+            LocalDate.of(2028, 5, 10),
+            DeadlineCalculator.nextDueDateAfterRenewal(
+                currentDueDate = LocalDate.of(2026, 5, 10),
+                ricorrenza = Ricorrenza.BIENNALE,
+                today = LocalDate.of(2026, 5, 10),
+            ),
+        )
+    }
+
+    @Test
+    fun `renewal of item expired 3 years ago advances to today or future`() {
+        val expiredThreeYearsAgo = LocalDate.of(2023, 6, 10)
+        val today = LocalDate.of(2026, 12, 18)
+
+        val renewed = DeadlineCalculator.nextDueDateAfterRenewal(
+            currentDueDate = expiredThreeYearsAgo,
+            ricorrenza = Ricorrenza.ANNUALE,
+            today = today,
+        )
+        assertEquals(LocalDate.of(2027, 6, 10), renewed)
+    }
+
+    @Test
+    fun `renewal duplicate check blocks conflict while ignoring notes`() {
+        val itemToRenew = Scadenza(
+            id = 1L,
+            nome = "Abbonamento",
+            categoria = ScadenzaCategory.ABBONAMENTI,
+            data = LocalDate.of(2026, 12, 18),
+            note = "Nota vecchia",
+            ricorrenza = Ricorrenza.MENSILE,
+        )
+        val existingNextMonth = Scadenza(
+            id = 2L,
+            nome = "  abbonamento ",
+            categoria = ScadenzaCategory.ABBONAMENTI,
+            data = LocalDate.of(2027, 1, 18),
+            note = "Altra nota",
+        )
+        val nextDate = DeadlineCalculator.nextDueDateAfterRenewal(
+            currentDueDate = itemToRenew.data,
+            ricorrenza = itemToRenew.ricorrenza,
+            today = LocalDate.of(2026, 12, 18),
+        )!!
+        assertTrue(
+            DeadlineFilterAndSort.isDuplicate(
+                nome = itemToRenew.nome,
+                data = nextDate,
+                existing = listOf(itemToRenew, existingNextMonth),
+                excludeId = itemToRenew.id,
+            ),
+        )
+    }
+
+    @Test
+    fun `search matches text inside notes as well as name`() {
+        val items = listOf(
+            Scadenza(
+                id = 1L,
+                nome = "Revisione Auto",
+                categoria = ScadenzaCategory.AUTO,
+                data = baseToday.plusDays(10),
+                note = "Officina Bianchi in via Torino",
+            ),
+        )
+        val breakdown = DeadlineFilterAndSort.buildBreakdown(
+            allItems = items,
+            today = baseToday,
+            searchQuery = "bianchi",
+            categoryFilter = null,
+        )
+        assertEquals(1, breakdown.visibleCount)
     }
 }
