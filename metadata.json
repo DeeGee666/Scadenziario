@@ -1,0 +1,6 @@
+{
+  "name": "Scadenze di casa",
+  "description": "App locale per tenere sotto controllo documenti, revisioni, garanzie e abbonamenti di famiglia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

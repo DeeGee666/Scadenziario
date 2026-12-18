@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Scadenze di casa</string>
+
+    <!-- Intestazione e menu principale -->
+    <string name="today_header">Oggi è %1$s</string>
+    <string name="menu_more_options">Altre opzioni</string>
+    <string name="menu_export">Esporta</string>
+    <string name="menu_import">Importa</string>
+
+    <!-- Riquadri riepilogativi e gruppi -->
+    <string name="group_expired">Scadute</string>
+    <string name="group_within_30_days">Entro 30 giorni</string>
+    <string name="group_later">Più avanti</string>
+    <string name="group_header_with_count">%1$s (%2$d)</string>
+    <string name="summary_card_content_description">%1$s: %2$d scadenze</string>
+
+    <!-- Ricerca e filtro categoria -->
+    <string name="search_label">Cerca per nome</string>
+    <string name="search_placeholder">Es. passaporto, revisione…</string>
+    <string name="search_clear_description">Cancella ricerca</string>
+    <string name="filter_category_label">Categoria</string>
+    <string name="filter_category_all">Tutte</string>
+
+    <!-- Categorie -->
+    <string name="category_documenti">Documenti</string>
+    <string name="category_auto">Auto</string>
+    <string name="category_casa">Casa</string>
+    <string name="category_salute">Salute</string>
+    <string name="category_abbonamenti">Abbonamenti</string>
+    <string name="category_altro">Altro</string>
+
+    <!-- Etichette di stato -->
+    <string name="status_expired_yesterday">Scaduta ieri</string>
+    <string name="status_expired_days_ago">Scaduta da %1$d giorni</string>
+    <string name="status_due_today">Scade oggi</string>
+    <string name="status_due_tomorrow">Scade domani</string>
+    <string name="status_due_in_days">Tra %1$d giorni</string>
+
+    <!-- TalkBack etichette di stato -->
+    <string name="talkback_status_expired_yesterday">scaduta ieri</string>
+    <string name="talkback_status_expired_days_ago">scaduta da %1$d giorni</string>
+    <string name="talkback_status_due_today">scade oggi</string>
+    <string name="talkback_status_due_tomorrow">scade domani</string>
+    <string name="talkback_status_due_in_days">scade tra %1$d giorni</string>
+    <string name="talkback_item_description">%1$s, %2$s, %3$s, %4$s</string>
+
+    <!-- Azioni voce ed elenco -->
+    <string name="fab_add_description">Aggiungi scadenza</string>
+    <string name="item_actions_description">Azioni per %1$s</string>
+    <string name="action_edit">Modifica</string>
+    <string name="action_delete">Elimina</string>
+
+    <!-- Stati vuoti -->
+    <string name="empty_list_message">Nessuna scadenza. Tocca + per aggiungere la prima.</string>
+    <string name="empty_filtered_message">Nessuna scadenza corrisponde alla ricerca.</string>
+
+    <!-- Modulo aggiunta / modifica -->
+    <string name="form_title_add">Nuova scadenza</string>
+    <string name="form_title_edit">Modifica scadenza</string>
+    <string name="form_back_description">Torna indietro</string>
+    <string name="form_name_label">Che cosa scade</string>
+    <string name="form_name_placeholder">Es. Passaporto di Marco</string>
+    <string name="form_name_counter">%1$d/%2$d</string>
+    <string name="form_category_label">Categoria</string>
+    <string name="form_date_label">Data di scadenza</string>
+    <string name="form_date_placeholder">Seleziona una data (gg/mm/aaaa)</string>
+    <string name="form_date_icon_description">Scegli data di scadenza</string>
+    <string name="form_save_button">Salva</string>
+    <string name="form_cancel_button">Annulla</string>
+    <string name="date_picker_confirm">Conferma</string>
+    <string name="date_picker_cancel">Annulla</string>
+
+    <!-- Errori di validazione modulo -->
+    <string name="error_name_required">Inserisci il nome della scadenza.</string>
+    <string name="error_date_required">Seleziona la data di scadenza.</string>
+    <string name="error_duplicate_entry">Esiste già una scadenza con lo stesso nome e la stessa data.</string>
+
+    <!-- Conferma uscita con modifiche non salvate -->
+    <string name="unsaved_changes_title">Modifiche non salvate</string>
+    <string name="unsaved_changes_message">Vuoi uscire senza salvare le modifiche?</string>
+    <string name="unsaved_changes_stay">Resta</string>
+    <string name="unsaved_changes_discard">Esci</string>
+
+    <!-- Conferma eliminazione -->
+    <string name="delete_confirm_title">Eliminare «%1$s»?</string>
+    <string name="delete_confirm_message">Questa operazione non può essere annullata.</string>
+    <string name="delete_confirm_cancel">Annulla</string>
+    <string name="delete_confirm_action">Elimina</string>
+
+    <!-- Snackbar ed Esporta/Importa -->
+    <string name="snackbar_saved">Scadenza salvata</string>
+    <string name="snackbar_deleted">Scadenza eliminata</string>
+    <string name="export_success">Esportate %1$d scadenze.</string>
+    <string name="export_error_title">Esportazione non riuscita</string>
+    <string name="export_error_message">Impossibile salvare il file selezionato.</string>
+    <string name="import_result_title">Importazione completata</string>
+    <string name="import_result_summary">Importate %1$d voci, %2$d già presenti</string>
+    <string name="import_error_title">File non valido</string>
+    <string name="import_error_unreadable">Impossibile leggere il file selezionato.</string>
+    <string name="import_error_invalid_format">Il file non è un backup valido di Scadenze di casa. Nessuna modifica è stata applicata.</string>
+    <string name="dialog_ok">OK</string>
+</resources>
